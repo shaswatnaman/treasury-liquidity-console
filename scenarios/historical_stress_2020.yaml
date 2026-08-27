@@ -1,0 +1,25 @@
+# 2020 COVID shock scenario
+# Calibration: Fed "Financial Stability Report" May 2020; FDIC QBP Q1 2020
+# Reverse-shock pattern: initial inflows (flight-to-safety) then
+# time-deposit non-renewal as ZIRP takes hold
+name: historical_2020
+description: >
+  Calibrated loosely to March–April 2020 deposit stress.
+  Unlike 2008, demand/savings initially *inflow* as retail flees risky assets.
+  Stress comes from (a) brokered runoff as prime MMFs break the buck risk,
+  (b) time-deposit non-renewal at maturity as rates collapse to zero,
+  (c) corporate drawdowns of credit lines creating off-balance-sheet pressure.
+  Source: Fed Financial Stability Report May 2020.
+horizon_days: 30
+runoff_correlation: 0.40
+runoff_vol: 0.25
+rate_shock_bps: -200.0       # negative shock (rate cut) → accelerates CD non-renewal
+segment_runoffs:
+  demand_deposits:  -0.005   # net inflow in Phase 1 (negative = inflow)
+  savings:          -0.003
+  time_deposits:    0.040    # high non-renewal as rates hit zero
+  brokered_deposits: 0.050
+phase_schedule:
+  - {day_start: 0,  day_end: 7,  multiplier: 1.0}   # acute market dislocation
+  - {day_start: 8,  day_end: 20, multiplier: 0.70}  # policy response dampens
+  - {day_start: 21, day_end: 30, multiplier: 0.40}  # stabilisation

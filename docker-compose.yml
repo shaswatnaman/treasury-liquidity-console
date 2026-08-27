@@ -1,0 +1,106 @@
+version: "3.9"
+
+services:
+  # ── Database ──────────────────────────────────────────────────────────────
+  db:
+    image: timescale/timescaledb:latest-pg15
+    environment:
+      POSTGRES_DB:       treasury
+      POSTGRES_USER:     treasury
+      POSTGRES_PASSWORD: treasury_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U treasury -d treasury"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── MLflow tracking server ────────────────────────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.10.0
+    command: >
+      mlflow server
+        --backend-store-uri postgresql://treasury:treasury_secret@db:5432/treasury
+        --default-artifact-root /mlartifacts
+        --host 0.0.0.0
+        --port 5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlartifacts:/mlartifacts
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+
+  # ── Ingestion (one-shot ETL) ───────────────────────────────────────────────
+  ingestion:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.ingestion
+    environment:
+      POSTGRES_HOST:     db
+      POSTGRES_PORT:     5432
+      POSTGRES_DB:       treasury
+      POSTGRES_USER:     treasury
+      POSTGRES_PASSWORD: treasury_secret
+      SYNTHETIC_SEED:    42
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # ── FastAPI service ────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      POSTGRES_HOST:         db
+      POSTGRES_PORT:         5432
+      POSTGRES_DB:           treasury
+      POSTGRES_USER:         treasury
+      POSTGRES_PASSWORD:     treasury_secret
+      MLFLOW_TRACKING_URI:   http://mlflow:5000
+      API_HOST:              0.0.0.0
+      API_PORT:              8000
+    depends_on:
+      db:
+        condition: service_healthy
+      ingestion:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Dash dashboard ────────────────────────────────────────────────────────
+  dashboard:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.dashboard
+    ports:
+      - "8050:8050"
+    environment:
+      POSTGRES_HOST:     db
+      POSTGRES_PORT:     5432
+      POSTGRES_DB:       treasury
+      POSTGRES_USER:     treasury
+      POSTGRES_PASSWORD: treasury_secret
+      API_BASE:          http://api:8000/api/v1
+      DASH_HOST:         0.0.0.0
+      DASH_PORT:         8050
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  mlartifacts:

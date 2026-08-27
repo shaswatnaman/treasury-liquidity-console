@@ -1,0 +1,24 @@
+# 2008 Financial Crisis stress scenario
+# Calibration: FDIC "Crisis and Response" (2017), Chapters 3–4
+# Phase 1 (days 0-9):  acute wholesale/brokered freeze + early retail panic
+# Phase 2 (days 10-30): sustained retail outflow, reduced institutional
+name: historical_2008
+description: >
+  Calibrated loosely to Sept–Oct 2008 deposit stress.
+  Phase 1 models the MMF freeze and interbank liquidity seizure driving
+  acute brokered deposit runoff. Phase 2 models retail confidence erosion
+  following Lehman and WAMU failures.
+  Source: FDIC "Crisis and Response" (2017).
+horizon_days: 30
+runoff_correlation: 0.65     # high co-movement brokered<->demand under systemic stress
+runoff_vol: 0.30             # high uncertainty around runoff rates
+rate_shock_bps: 150.0        # credit-spread-equivalent shock to funding costs
+segment_runoffs:
+  demand_deposits:  0.025    # 2.5% per day peak (Phase 1)
+  savings:          0.012
+  time_deposits:    0.030    # high non-renewal rate in Phase 1
+  brokered_deposits: 0.080   # 8% per day — acute wholesale freeze
+phase_schedule:
+  - {day_start: 0,  day_end: 9,  multiplier: 1.0}   # peak acute phase
+  - {day_start: 10, day_end: 20, multiplier: 0.60}  # subsiding but sustained
+  - {day_start: 21, day_end: 30, multiplier: 0.35}  # tail risk period

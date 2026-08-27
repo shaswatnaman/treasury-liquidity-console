@@ -1,0 +1,16 @@
+# Custom scenario template — analyst-defined
+# Copy this file, fill in values, and pass to /api/v1/stress/run
+name: custom
+description: "Analyst-defined custom stress scenario"
+horizon_days: 30
+runoff_correlation: 0.50
+runoff_vol: 0.20
+rate_shock_bps: 0.0
+segment_runoffs:
+  demand_deposits:  0.010
+  savings:          0.008
+  time_deposits:    0.015
+  brokered_deposits: 0.030
+phase_schedule:
+  - {day_start: 0,  day_end: 14, multiplier: 1.0}
+  - {day_start: 15, day_end: 30, multiplier: 0.50}

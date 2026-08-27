@@ -1,0 +1,16 @@
+# Baseline scenario — mild stress, represents a normal adverse quarter
+name: baseline
+description: >
+  Mild outflow stress calibrated to a normal adverse quarter.
+  Demand and savings runoffs at modest rates; no rate shock.
+horizon_days: 30
+runoff_correlation: 0.30
+runoff_vol: 0.15
+rate_shock_bps: 0.0
+segment_runoffs:
+  demand_deposits:  0.005    # 0.5% of balance per day
+  savings:          0.003
+  time_deposits:    0.001
+  brokered_deposits: 0.010
+phase_schedule:
+  - {day_start: 0,  day_end: 29, multiplier: 1.0}
